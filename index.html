@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Samen Praten - Oefen gesprekken</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px;
+    color: #333;
+  }
+  .container {
+    max-width: 800px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    overflow: hidden;
+  }
+  header {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+    padding: 25px;
+    text-align: center;
+  }
+  header h1 { font-size: 1.8em; margin-bottom: 5px; }
+  header p { opacity: 0.95; font-size: 0.95em; }
+
+  .menu {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+    padding: 25px;
+  }
+  .menu-btn {
+    background: #f0f4ff;
+    border: 2px solid #667eea;
+    border-radius: 15px;
+    padding: 18px;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-align: center;
+  }
+  .menu-btn:hover {
+    background: #667eea;
+    color: white;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(102,126,234,0.4);
+  }
+  .menu-btn .emoji { font-size: 2.3em; display: block; margin-bottom: 8px; }
+  .menu-btn .title { font-weight: bold; font-size: 1.05em; }
+  .menu-btn .subtitle { font-size: 0.82em; opacity: 0.8; margin-top: 4px; }
+
+  .chat-window {
+    display: none;
+    padding: 20px;
+  }
+  .chat-window.active { display: block; }
+
+  .chat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #eee;
+    margin-bottom: 15px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .chat-header h2 { color: #667eea; font-size: 1.3em; }
+  .header-buttons { display: flex; gap: 8px; align-items: center; }
+  .back-btn {
+    background: #f0f0f0;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.9em;
+    transition: background 0.2s;
+  }
+  .back-btn:hover { background: #ddd; }
+  .speed-btn {
+    background: #fff3cd;
+    border: 2px solid #ffc107;
+    padding: 6px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.85em;
+    font-weight: bold;
+  }
+  .speed-btn.slow { background: #cfe2ff; border-color: #0d6efd; }
+
+  .chat-log {
+    background: #f8f9ff;
+    border-radius: 15px;
+    padding: 15px;
+    min-height: 300px;
+    max-height: 400px;
+    overflow-y: auto;
+    margin-bottom: 15px;
+  }
+  .message {
+    margin-bottom: 12px;
+    display: flex;
+    animation: fadeIn 0.4s ease;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .message.bot { justify-content: flex-start; }
+  .message.user { justify-content: flex-end; }
+  .bubble {
+    max-width: 70%;
+    padding: 12px 16px;
+    border-radius: 18px;
+    line-height: 1.4;
+  }
+  .bot .bubble {
+    background: white;
+    border: 1px solid #e0e0e0;
+    border-bottom-left-radius: 4px;
+  }
+  .user .bubble {
+    background: #667eea;
+    color: white;
+    border-bottom-right-radius: 4px;
+  }
+  .speak-btn {
+    background: #667eea;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    font-size: 1em;
+    flex-shrink: 0;
+    margin-top: 8px;
+    transition: transform 0.2s;
+  }
+  .speak-btn:hover { transform: scale(1.15); }
+  .hint {
+    font-size: 0.8em;
+    color: #888;
+    font-style: italic;
+    margin-top: 4px;
+    padding-left: 8px;
+  }
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .option-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .option-btn {
+    flex: 1;
+    background: white;
+    border: 2px solid #667eea;
+    border-radius: 12px;
+    padding: 14px 18px;
+    cursor: pointer;
+    text-align: left;
+    font-size: 1em;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .option-btn:hover {
+    background: #667eea;
+    color: white;
+    transform: translateX(5px);
+  }
+  .option-btn .num {
+    background: #667eea;
+    color: white;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85em;
+    font-weight: bold;
+    flex-shrink: 0;
+  }
+  .option-btn:hover .num {
+    background: white;
+    color: #667eea;
+  }
+  .option-speak {
+    background: #e7f1ff;
+    border: 2px solid #667eea;
+    border-radius: 12px;
+    width: 46px;
+    cursor: pointer;
+    font-size: 1.1em;
+    transition: all 0.2s;
+  }
+  .option-speak:hover { background: #667eea; color: white; }
+
+  .restart-btn {
+    margin-top: 15px;
+    background: linear-gradient(135deg, #f093fb, #f5576c);
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 25px;
+    cursor: pointer;
+    font-size: 1em;
+    font-weight: bold;
+    width: 100%;
+  }
+  .restart-btn:hover { opacity: 0.9; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🗣️ Samen Praten</h1>
+    <p>Oefen eenvoudige gesprekken in het Nederlands</p>
+  </header>
+
+  <div class="menu" id="menu">
+    <div class="menu-btn" onclick="startScenario('begroeten')">
+      <span class="emoji">👋</span>
+      <div class="title">Begroeten</div>
+      <div class="subtitle">Hallo zeggen</div>
+    </div>
+    <div class="menu-btn" onclick="startScenario('winkel')">
+      <span class="emoji">🛒</span>
+      <div class="title">In de winkel</div>
+      <div class="subtitle">Iets kopen</div>
+    </div>
+    <div class="menu-btn" onclick="startScenario('restaurant')">
+      <span class="emoji">🍽️</span>
+      <div class="title">In het restaurant</div>
+      <div class="subtitle">Eten bestellen</div>
+    </div>
+    <div class="menu-btn" onclick="startScenario('weg')">
+      <span class="emoji">🗺️</span>
+      <div class="title">De weg vragen</div>
+      <div class="subtitle">Waar is...?</div>
+    </div>
+    <div class="menu-btn" onclick="startScenario('dokter')">
+      <span class="emoji">🏥</span>
+      <div class="title">Bij de dokter</div>
+      <div class="subtitle">Ik ben ziek</div>
+    </div>
+    <div class="menu-btn" onclick="startScenario('vrienden')">
+      <span class="emoji">🤝</span>
+      <div class="title">Nieuwe vrienden</div>
+      <div class="subtitle">Kennis maken</div>
+    </div>
+    <div class="menu-btn" onclick="startScenario('bus')">
+      <span class="emoji">🚌</span>
+      <div class="title">De bus nemen</div>
+      <div class="subtitle">Kaartje kopen</div>
+    </div>
+    <div class="menu-btn" onclick="startScenario('school')">
+      <span class="emoji">🏫</span>
+      <div class="title">Naar school</div>
+      <div class="subtitle">Eerste dag</div>
+    </div>
+    <div class="menu-btn" onclick="startScenario('bellen')">
+      <span class="emoji">📞</span>
+      <div class="title">Bellen</div>
+      <div class="subtitle">Telefoongesprek</div>
+    </div>
+    <div class="menu-btn" onclick="startScenario('weer')">
+      <span class="emoji">🌦️</span>
+      <div class="title">Het weer</div>
+      <div class="subtitle">Kleine praatjes</div>
+    </div>
+  </div>
+
+  <div class="chat-window" id="chatWindow">
+    <div class="chat-header">
+      <h2 id="chatTitle"></h2>
+      <div class="header-buttons">
+        <button class="speed-btn" id="speedBtn" onclick="toggleSpeed()">🐢 Traag</button>
+        <button class="back-btn" onclick="terugNaarMenu()">← Menu</button>
+      </div>
+    </div>
+    <div class="chat-log" id="chatLog"></div>
+    <div class="options" id="options"></div>
+    <button class="restart-btn" id="restartBtn" onclick="herstart()">🔄 Opnieuw</button>
+  </div>
+</div>
+
+<script>
+// ============ VOORLEZEN ============
+let slowMode = true; // standaard traag, fijn voor beginners
+
+function speak(text) {
+  if (!('speechSynthesis' in window)) {
+    alert("Sorry, je browser ondersteunt geen voorlezen.");
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'nl-NL';
+  utter.rate = slowMode ? 0.75 : 1.0;
+  utter.pitch = 1;
+  const voices = window.speechSynthesis.getVoices();
+  const nlVoice = voices.find(v => v.lang === 'nl-NL' || v.lang === 'nl-BE');
+  if (nlVoice) utter.voice = nlVoice;
+  window.speechSynthesis.speak(utter);
+}
+
+function toggleSpeed() {
+  slowMode = !slowMode;
+  const btn = document.getElementById('speedBtn');
+  if (slowMode) {
+    btn.textContent = '🐢 Traag';
+    btn.classList.add('slow');
+  } else {
+    btn.textContent = '⚡ Normaal';
+    btn.classList.remove('slow');
+  }
+}
+
+// Stemmen laden (sommige browsers hebben dit nodig)
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+}
+
+// ============ SCENARIO'S ============
+const scenarios = {
+  begroeten: {
+    title: "👋 Begroeten",
+    start: "hallo",
+    nodes: {
+      hallo: {
+        bot: "Hallo! 😊 Hoe gaat het?",
+        hint: "Zeg hoe het met je gaat",
+        options: [
+          { text: "Goed, dank je!", next: "goed" },
+          { text: "Niet zo goed.", next: "slecht" },
+          { text: "Hallo!", next: "hallo2" }
+        ]
+      },
+      goed: {
+        bot: "Wat fijn! Ik heet Lisa. Hoe heet jij?",
+        hint: "Vertel je naam",
+        options: [
+          { text: "Ik heet [jouw naam].", next: "naam" },
+          { text: "Mijn naam is [jouw naam].", next: "naam" }
+        ]
+      },
+      slecht: {
+        bot: "Oh, wat jammer. 😔 Ik hoop dat het snel beter gaat. Ik ben Lisa.",
+        hint: "Stel jezelf voor",
+        options: [
+          { text: "Ik ben [jouw naam].", next: "naam" }
+        ]
+      },
+      hallo2: {
+        bot: "Hallo! Ik ben Lisa. Hoe heet jij?",
+        hint: "Vertel je naam",
+        options: [
+          { text: "Ik heet [jouw naam].", next: "naam" }
+        ]
+      },
+      naam: {
+        bot: "Leuk je te ontmoeten! Tot ziens! 👋",
+        hint: "Zeg gedag",
+        options: [
+          { text: "Tot ziens!", next: "einde" },
+          { text: "Dag!", next: "einde" }
+        ]
+      },
+      einde: {
+        bot: "👋 Goed gedaan! Je hebt het gesprek afgerond!",
+        hint: "",
+        options: []
+      }
+    }
+  },
+
+  winkel: {
+    title: "🛒 In de winkel",
+    start: "start",
+    nodes: {
+      start: {
+        bot: "Goedemiddag! Kan ik u helpen?",
+        hint: "Je wilt iets kopen",
+        options: [
+          { text: "Ja, ik wil graag een brood.", next: "brood" },
+          { text: "Nee, dank u.", next: "nee" },
+          { text: "Waar is de melk?", next: "melk" }
+        ]
+      },
+      brood: {
+        bot: "Natuurlijk! Dat is 2 euro. Wilt u nog iets?",
+        hint: "Betaal of koop meer",
+        options: [
+          { text: "Nee, dat is alles.", next: "betalen" },
+          { text: "Ja, ook een pak melk.", next: "melk2" }
+        ]
+      },
+      melk: {
+        bot: "De melk staat daar, achter u. 👉",
+        hint: "Bedank de verkoper",
+        options: [
+          { text: "Dank u wel!", next: "bedankt" }
+        ]
+      },
+      melk2: {
+        bot: "Oké! Een brood en een pak melk. Dat is 3 euro samen.",
+        hint: "Betaal",
+        options: [
+          { text: "Hier is 5 euro.", next: "betalen2" }
+        ]
+      },
+      betalen: {
+        bot: "Dat is 2 euro, alstublieft.",
+        hint: "Betaal",
+        options: [
+          { text: "Hier is 2 euro.", next: "afscheid" }
+        ]
+      },
+      betalen2: {
+        bot: "Dank u. Hier is 2 euro terug. Fijne dag!",
+        hint: "Zeg gedag",
+        options: [
+          { text: "Dank u, tot ziens!", next: "einde" }
+        ]
+      },
+      nee: {
+        bot: "Oké, fijne dag nog!",
+        hint: "Zeg gedag",
+        options: [
+          { text: "Dank u, tot ziens!", next: "einde" }
+        ]
+      },
+      bedankt: {
+        bot: "Graag gedaan! Heeft u nog iets nodig?",
+        hint: "Rond het af",
+        options: [
+          { text: "Nee, dank u wel. Tot ziens!", next: "einde" }
+        ]
+      },
+      afscheid: {
+        bot: "Dank u wel! Tot ziens! 👋",
+        hint: "Zeg gedag",
+        options: [
+          { text: "Tot ziens!", next: "einde" }
+        ]
+      },
+      einde: {
+        bot: "🎉 Super gedaan! Je hebt boodschappen gedaan in het Nederlands!",
+        hint: "",
+        options: []
+      }
+    }
+  },
+
+  restaurant: {
+    title: "🍽️ In het restaurant",
+    start: "start",
+    nodes: {
+      start: {
+        bot: "Welkom in ons restaurant! Heeft u een tafel nodig?",
+        hint: "Je wilt eten",
+        options: [
+          { text: "Ja, graag voor één persoon.", next: "tafel" },
+          { text: "Ja, voor twee personen.", next: "tafel" }
+        ]
+      },
+      tafel: {
+        bot: "Natuurlijk! Hier is uw tafel. Wat wilt u drinken?",
+        hint: "Bestel een drankje",
+        options: [
+          { text: "Een glas water, alstublieft.", next: "drinken" },
+          { text: "Een cola, graag.", next: "drinken" }
+        ]
+      },
+      drinken: {
+        bot: "Oké! En wat wilt u eten?",
+        hint: "Bestel eten",
+        options: [
+          { text: "Ik wil graag een broodje kaas.", next: "eten" },
+          { text: "Soep, alstublieft.", next: "eten" }
+        ]
+      },
+      eten: {
+        bot: "Goede keuze! Even geduld, het komt zo.",
+        hint: "Bedank de ober",
+        options: [
+          { text: "Dank u wel!", next: "klaar" }
+        ]
+      },
+      klaar: {
+        bot: "Smakelijk eten! 🍽️",
+        hint: "Zeg iets terug",
+        options: [
+          { text: "Dank u!", next: "einde" }
+        ]
+      },
+      einde: {
+        bot: "🎉 Goed gedaan! Je hebt eten besteld in het Nederlands!",
+        hint: "",
+        options: []
+      }
+    }
+  },
+
+  weg: {
+    title: "🗺️ De weg vragen",
+    start: "start",
+    nodes: {
+      start: {
+        bot: "Hallo! Kan ik u helpen?",
+        hint: "Vraag de weg",
+        options: [
+          { text: "Pardon, waar is het station?", next: "station" },
+          { text: "Waar is de supermarkt?", next: "supermarkt" }
+        ]
+      },
+      station: {
+        bot: "Het station? Ga rechtdoor en dan links. 🚉",
+        hint: "Herhaal de weg",
+        options: [
+          { text: "Rechtdoor en dan links. Dank u!", next: "einde" },
+          { text: "Is het ver?", next: "ver" }
+        ]
+      },
+      supermarkt: {
+        bot: "De supermarkt is daar, naast de bank. 🏪",
+        hint: "Bedank de persoon",
+        options: [
+          { text: "Dank u wel!", next: "einde" }
+        ]
+      },
+      ver: {
+        bot: "Nee, maar vijf minuten lopen.",
+        hint: "Bedank de persoon",
+        options: [
+          { text: "Oké, dank u wel!", next: "einde" }
+        ]
+      },
+      einde: {
+        bot: "🎉 Goed gedaan! Je hebt de weg gevraagd!",
+        hint: "",
+        options: []
+      }
+    }
+  },
+
+  dokter: {
+    title: "🏥 Bij de dokter",
+    start: "start",
+    nodes: {
+      start: {
+        bot: "Goedemorgen. Waarmee kan ik u helpen?",
+        hint: "Vertel dat je ziek bent",
+        options: [
+          { text: "Ik voel me niet goed.", next: "klacht" },
+          { text: "Ik heb hoofdpijn.", next: "klacht" }
+        ]
+      },
+      klacht: {
+        bot: "Dat is vervelend. Heeft u ook koorts?",
+        hint: "Antwoord op de vraag",
+        options: [
+          { text: "Ja, ik heb koorts.", next: "koorts" },
+          { text: "Nee, geen koorts.", next: "geenkoorts" }
+        ]
+      },
+      koorts: {
+        bot: "Oké. Blijf thuis en drink veel water. Hier is een recept.",
+        hint: "Bedank de dokter",
+        options: [
+          { text: "Dank u wel, dokter.", next: "einde" }
+        ]
+      },
+      geenkoorts: {
+        bot: "Rust dan goed uit. Kom terug als het niet beter wordt.",
+        hint: "Bedank de dokter",
+        options: [
+          { text: "Dank u wel, dokter.", next: "einde" }
+        ]
+      },
+      einde: {
+        bot: "🎉 Goed gedaan! Je hebt de dokter gesproken!",
+        hint: "",
+        options: []
+      }
+    }
+  },
+
+  vrienden: {
+    title: "🤝 Nieuwe vrienden",
+    start: "start",
+    nodes: {
+      start: {
+        bot: "Hoi! Ik ben Tom. Ik ben nieuw hier. En jij?",
+        hint: "Stel jezelf voor",
+        options: [
+          { text: "Hoi! Ik ben [jouw naam].", next: "naam" },
+          { text: "Hallo Tom! Ik heet [jouw naam].", next: "naam" }
+        ]
+      },
+      naam: {
+        bot: "Leuk! Waar kom je vandaan?",
+        hint: "Vertel waar je vandaan komt",
+        options: [
+          { text: "Ik kom uit [land].", next: "land" },
+          { text: "Ik woon nu in [stad].", next: "land" }
+        ]
+      },
+      land: {
+        bot: "Interessant! Wat doe je graag in je vrije tijd?",
+        hint: "Vertel over je hobby",
+        options: [
+          { text: "Ik lees graag boeken.", next: "hobby" },
+          { text: "Ik speel graag voetbal.", next: "hobby" },
+          { text: "Ik luister graag naar muziek.", next: "hobby" }
+        ]
+      },
+      hobby: {
+        bot: "Wat leuk! Ik ook! Zullen we een keer samen iets doen?",
+        hint: "Zeg ja",
+        options: [
+          { text: "Ja, graag! Dat is leuk.", next: "einde" }
+        ]
+      },
+      einde: {
+        bot: "🎉 Super! Je hebt een nieuwe vriend gemaakt!",
+        hint: "",
+        options: []
+      }
+    }
+  },
+
+  // ============ NIEUWE SCENARIO'S ============
+
+  bus: {
+    title: "🚌 De bus nemen",
+    start: "start",
+    nodes: {
+      start: {
+        bot: "Hallo! Waar wilt u naartoe?",
+        hint: "Zeg waar je heen gaat",
+        options: [
+          { text: "Naar het centrum, alstublieft.", next: "kaartje" },
+          { text: "Naar het station, graag.", next: "kaartje" }
+        ]
+      },
+      kaartje: {
+        bot: "Oké. Dat is 3 euro voor een kaartje.",
+        hint: "Betaal het kaartje",
+        options: [
+          { text: "Hier is 3 euro.", next: "betaald" },
+          { text: "Kan ik met de kaart betalen?", next: "pinnen" }
+        ]
+      },
+      pinnen: {
+        bot: "Ja, natuurlijk! U kunt pinnen bij de chauffeur. 📟",
+        hint: "Betaal met de pinpas",
+        options: [
+          { text: "Oké, dan pin ik.", next: "betaald" }
+        ]
+      },
+      betaald: {
+        bot: "Dank u wel! De bus vertrekt over twee minuten. 🚌",
+        hint: "Bedank de chauffeur",
+        options: [
+          { text: "Dank u wel!", next: "einde" }
+        ]
+      },
+      einde: {
+        bot: "🎉 Goed gedaan! Je hebt een kaartje gekocht voor de bus!",
+        hint: "",
+        options: []
+      }
+    }
+  },
+
+  school: {
+    title: "🏫 Naar school (eerste dag)",
+    start: "start",
+    nodes: {
+      start: {
+        bot: "Hallo! Ben je nieuw hier op school?",
+        hint: "Zeg dat je nieuw bent",
+        options: [
+          { text: "Ja, dit is mijn eerste dag.", next: "welkom" },
+          { text: "Ja, ik ben nieuw. Ik heet [jouw naam].", next: "welkom" }
+        ]
+      },
+      welkom: {
+        bot: "Welkom! Ik ben mevrouw De Vries, de lerares. Welke klas zit je?",
+        hint: "Zeg in welke klas je zit",
+        options: [
+          { text: "Ik zit in klas 1A.", next: "klas" },
+          { text: "Ik weet het niet. Kan u mij helpen?", next: "help" }
+        ]
+      },
+      klas: {
+        bot: "Ah, klas 1A is daar, aan de rechterkant. Veel succes!",
+        hint: "Bedank de lerares",
+        options: [
+          { text: "Dank u wel, mevrouw!", next: "einde" }
+        ]
+      },
+      help: {
+        bot: "Natuurlijk! Jij zit in klas 1A, daar rechts. 📚",
+        hint: "Bedank de lerares",
+        options: [
+          { text: "Dank u wel, mevrouw!", next: "einde" }
+        ]
+      },
+      einde: {
+        bot: "🎉 Goed gedaan! Je hebt je eerste schooldag in het Nederlands gedaan!",
+        hint: "",
+        options: []
+      }
+    }
+  },
+
+  bellen: {
+    title: "📞 Bellen",
+    start: "start",
+    nodes: {
+      start: {
+        bot: "Met Jan Jansen. Wie spreekt daar?",
+        hint: "Zeg wie je bent",
+        options: [
+          { text: "Hallo, met [jouw naam].", next: "waarom" },
+          { text: "Goedemiddag, u spreekt met [jouw naam].", next: "waarom" }
+        ]
+      },
+      waarom: {
+        bot: "Hallo! Waarmee kan ik u helpen?",
+        hint: "Zeg waarom je belt",
+        options: [
+          { text: "Ik bel voor een afspraak.", next: "afspraak" },
+          { text: "Ik heb een vraag.", next: "vraag" }
+        ]
+      },
+      afspraak: {
+        bot: "Zeker! Wanneer past het u?",
+        hint: "Kies een dag",
+        options: [
+          { text: "Morgen om 10 uur, alstublieft.", next: "bevestigd" },
+          { text: "Volgende week maandag.", next: "bevestigd" }
+        ]
+      },
+      vraag: {
+        bot: "Natuurlijk, wat is uw vraag?",
+        hint: "Stel een vraag",
+        options: [
+          { text: "Hoe laat bent u open?", next: "bevestigd" },
+          { text: "Waar is uw kantoor?", next: "bevestigd" }
+        ]
+      },
+      bevestigd: {
+        bot: "Oké, dat is genoteerd. Nog een fijne dag!",
+        hint: "Zeg gedag aan de telefoon",
+        options: [
+          { text: "Dank u wel, tot ziens!", next: "einde" }
+        ]
+      },
+      einde: {
+        bot: "🎉 Goed gedaan! Je hebt een telefoongesprek in het Nederlands gevoerd!",
+        hint: "",
+        options: []
+      }
+    }
+  },
+
+  weer: {
+    title: "🌦️ Het weer",
+    start: "start",
+    nodes: {
+      start: {
+        bot: "Hallo! Wat een mooi weer vandaag, hè? ☀️",
+        hint: "Reageer op het weer",
+        options: [
+          { text: "Ja, het is lekker weer!", next: "ja" },
+          { text: "Nee, het is koud.", next: "nee" }
+        ]
+      },
+      ja: {
+        bot: "Zeker! Gaat u nog iets leuks doen vandaag?",
+        hint: "Vertel wat je gaat doen",
+        options: [
+          { text: "Ja, ik ga wandelen in het park.", next: "leuk" },
+          { text: "Nee, ik blijf thuis.", next: "thuis" }
+        ]
+      },
+      nee: {
+        bot: "Oh, vindt u het koud? Misschien gaat het regenen. ☔",
+        hint: "Reageer",
+        options: [
+          { text: "Ja, ik heb een paraplu nodig.", next: "leuk" },
+          { text: "Nee, ik hoop op zon.", next: "leuk" }
+        ]
+      },
+      leuk: {
+        bot: "Wat fijn! Nou, een fijne dag nog! 👋",
+        hint: "Zeg gedag",
+        options: [
+          { text: "Dank u, u ook!", next: "einde" }
+        ]
+      },
+      thuis: {
+        bot: "Gezellig! Nou, fijne dag nog!",
+        hint: "Zeg gedag",
+        options: [
+          { text: "Dank u, tot ziens!", next: "einde" }
+        ]
+      },
+      einde: {
+        bot: "🎉 Goed gedaan! Je hebt een klein praatje gemaakt over het weer!",
+        hint: "",
+        options: []
+      }
+    }
+  }
+};
+
+// ============ LOGICA ============
+let currentScenario = null;
+let currentNode = null;
+
+function startScenario(key) {
+  currentScenario = scenarios[key];
+  currentScenario._key = key;
+  currentNode = currentScenario.start;
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('chatWindow').classList.add('active');
+  document.getElementById('chatTitle').textContent = currentScenario.title;
+  document.getElementById('chatLog').innerHTML = '';
+  document.getElementById('options').innerHTML = '';
+  renderNode();
+}
+
+function renderNode() {
+  const node = currentScenario.nodes[currentNode];
+  const log = document.getElementById('chatLog');
+
+  // Bot-bericht met luidspreker-knop
+  const botMsg = document.createElement('div');
+  botMsg.className = 'message bot';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = node.bot;
+
+  const speakBtn = document.createElement('button');
+  speakBtn.className = 'speak-btn';
+  speakBtn.textContent = '🔊';
+  speakBtn.title = 'Lees voor';
+  speakBtn.onclick = () => speak(node.bot);
+
+  botMsg.appendChild(bubble);
+  botMsg.appendChild(speakBtn);
+  log.appendChild(botMsg);
+  log.scrollTop = log.scrollHeight;
+
+  // Automatisch voorlezen (als de gebruiker dat wil — we doen het niet standaard om niet te storend te zijn,
+  // maar we kunnen het wel: verwijder de // hieronder om auto-voorlezen aan te zetten)
+  // speak(node.bot);
+
+  // Opties tonen
+  const optionsDiv = document.getElementById('options');
+  optionsDiv.innerHTML = '';
+  const restartBtn = document.getElementById('restartBtn');
+
+  if (node.options.length === 0) {
+    restartBtn.style.display = 'block';
+    return;
+  }
+  restartBtn.style.display = 'none';
+
+  node.options.forEach((opt, i) => {
+    const row = document.createElement('div');
+    row.className = 'option-row';
+
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    const numSpan = document.createElement('span');
+    numSpan.className = 'num';
+    numSpan.textContent = i + 1;
+    btn.appendChild(numSpan);
+    btn.appendChild(document.createTextNode(' ' + opt.text));
+    btn.onclick = () => kiesOptie(opt);
+
+    const speakOpt = document.createElement('button');
+    speakOpt.className = 'option-speak';
+    speakOpt.textContent = '🔊';
+    speakOpt.title = 'Lees deze optie voor';
+    speakOpt.onclick = (e) => {
+      e.stopPropagation();
+      speak(opt.text);
+    };
+
+    row.appendChild(btn);
+    row.appendChild(speakOpt);
+    optionsDiv.appendChild(row);
+  });
+
+  if (node.hint) {
+    const hint = document.createElement('div');
+    hint.className = 'hint';
+    hint.textContent = '💡 ' + node.hint;
+    optionsDiv.appendChild(hint);
+  }
+}
+
+function kiesOptie(opt) {
+  const log = document.getElementById('chatLog');
+  const userMsg = document.createElement('div');
+  userMsg.className = 'message user';
+  userMsg.innerHTML = `<div class="bubble">${opt.text}</div>`;
+  log.appendChild(userMsg);
+  log.scrollTop = log.scrollHeight;
+
+  currentNode = opt.next;
+  document.getElementById('options').innerHTML = '';
+
+  setTimeout(() => renderNode(), 500);
+}
+
+function terugNaarMenu() {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  document.getElementById('menu').style.display = 'grid';
+  document.getElementById('chatWindow').classList.remove('active');
+  currentScenario = null;
+  currentNode = null;
+}
+
+function herstart() {
+  if (currentScenario) {
+    startScenario(currentScenario._key);
+  }
+}
+</script
